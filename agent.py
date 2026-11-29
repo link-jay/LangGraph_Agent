@@ -1,5 +1,6 @@
 import os
 import dotenv
+import readline
 from langgraph.graph import StateGraph, START, END, add_messages
 from langgraph.prebuilt import ToolNode
 from langchain_core.messages import BaseMessage
@@ -15,8 +16,8 @@ class S(TypedDict):
 dotenv.load_dotenv()
 llm = ChatOpenAI(
     model=os.getenv("DEEPSEEK_MODEL","deepseek-flash"),
-    openai_api_key=os.getenv("DEEPSEEK_API_KEY"),
-    openai_api_base=os.getenv("DEEPSEEK_BASE_URL","https://api.deepseek.com"),
+    api_key=os.getenv("DEEPSEEK_API_KEY"),
+    base_url=os.getenv("DEEPSEEK_BASE_URL","https://api.deepseek.com"),
     temperature=0.7
 ).bind_tools(agent_tool.agent_tools)
 

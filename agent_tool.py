@@ -1,4 +1,5 @@
 import os
+import readline
 from langchain_core.tools import tool
 
 agent_tools = []
@@ -11,6 +12,29 @@ def tool_apply(message: str) -> str:
 agent_tools.append(tool_apply)
 
 @tool
+def tool_get_os_info() -> dict:
+    """get information of system"""
+    print("[TOOL] call <tool_get_os_info>")
+    os_info = {}
+    if os.name == "posix":
+        try:
+            f = open("/etc/os-release")
+            while (line := f.readline()):
+                 line_slice = line.split("=")
+                 match line_slice[0]:
+                     case "NAME":
+                         os_info["NAME"] = line_slice[1][:-1]
+                     case "ID":
+                         os_info["ID"] = line_slice[1][:-1]
+            f.close()
+        except FileNotFoundError:
+            os_info["NAME"] = os.name
+    else:
+        os_info["NAME"] = os.name
+    return os_info
+agent_tools.append(tool_get_os_info)
+
+@tool
 def tool_ls(target: str) -> list[str] | str:
     """list target directory content"""
     print(f"[TOOL] call <tool_ls> {target}")
@@ -18,6 +42,8 @@ def tool_ls(target: str) -> list[str] | str:
         dir_list = os.listdir(target)
     except FileNotFoundError:
         return f"{target} not found, please check."
+    except NotADirectoryError:
+        return f"{target} not a directory, please check."
     return dir_list
 agent_tools.append(tool_ls)
 
@@ -33,13 +59,16 @@ def tool_fileinfo(path: str) -> dict | str:
     """get file info, include size and type"""
     print(f"[TOOL] call <tool_fileinfo> {path}")
     try:
-        file_info = os.popen(f"file {path}").read()
+        if (os.name == "posix"):
+            file_type = os.popen(f"file {path}").read()
+        else:
+            file_type = "It's not posix system, can't get type directly."
         file_size = os.path.getsize(path)
     except FileNotFoundError:
         return f"{path} not found, please check."
     return {
         "size": file_size,
-        "info": file_info
+        "type": file_type
     }
 agent_tools.append(tool_fileinfo)
 
