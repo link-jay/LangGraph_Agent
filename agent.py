@@ -14,7 +14,7 @@ class S(TypedDict):
 
 dotenv.load_dotenv()
 llm = ChatOpenAI(
-    model=os.getenv("DEEPSEEK_MODEL","deepseek-v4-pro"),
+    model=os.getenv("DEEPSEEK_MODEL","deepseek-flash"),
     openai_api_key=os.getenv("DEEPSEEK_API_KEY"),
     openai_api_base=os.getenv("DEEPSEEK_BASE_URL","https://api.deepseek.com"),
     temperature=0.7
@@ -37,19 +37,24 @@ g.add_edge("tool", "agent")
 
 graph = g.compile()
 
-if __name__ == "__main__":
-    with open("AGENT.md", "r") as f:
-        system_message = f.read()
-    graph.invoke(
-        {
-            "messages": [
-                (
-                    "system",
-                    system_message,
-                ),
-                (
-                    "user",
-                    "向我提一个apply"
-                )
-            ]
-        })
+with open("AGENT.md", "r") as f:
+    system_message = f.read()
+try:
+    while True:
+        print("\n<<<NEW SESSION>>>\n")
+        user_message = input("send> ")
+        graph.invoke(
+            {
+                "messages": [
+                    (
+                        "system",
+                        system_message,
+                    ),
+                    (
+                        "user",
+                        user_message,
+                    )
+                ]
+            })
+except KeyboardInterrupt:
+    print("\nGoodbye")

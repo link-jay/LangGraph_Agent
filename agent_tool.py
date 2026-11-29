@@ -1,5 +1,4 @@
 import os
-import datetime
 from langchain_core.tools import tool
 
 agent_tools = []
@@ -60,6 +59,7 @@ agent_tools.append(tool_read_file)
 @tool
 def tool_get_ctime() -> str:
     """get current time"""
+    import datetime
     print("[TOOL] call <tool_get_ctime>")
     now = datetime.datetime.now().ctime()
     return now

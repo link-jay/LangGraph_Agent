@@ -7,5 +7,5 @@
 - langgraph
 - langchain-openai
 
-## Dotefile
+## Dotfile
 Prepare a dotfile `.env`, and input the content - `DEEPSEEK_API_KEY=...` `DEEPSEEK_BASE_URL=https://api.deepseek.com` `DEEPSEEK_MODEL=...`
