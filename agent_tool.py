@@ -1,103 +1,166 @@
 import os
 import readline
+from pathlib import Path
 from langchain_core.tools import tool
 
-agent_tools = []
+SOURCE_DIR = str(Path(__file__).resolve().parent) + "/"
 
-@tool
-def tool_apply(message: str) -> str:
-    """Send message to user to apply for some operations"""
-    print("[TOOL] call <tool_apply>")
-    return input(f"{message} \nAnswer: ")
-agent_tools.append(tool_apply)
-
-@tool
-def tool_get_os_info() -> dict:
-    """get information of system"""
-    print("[TOOL] call <tool_get_os_info>")
-    os_info = {}
-    if os.name == "posix":
-        try:
-            f = open("/etc/os-release")
-            while (line := f.readline()):
-                 line_slice = line.split("=")
-                 match line_slice[0]:
-                     case "NAME":
-                         os_info["NAME"] = line_slice[1][:-1]
-                     case "ID":
-                         os_info["ID"] = line_slice[1][:-1]
-            f.close()
-        except FileNotFoundError:
-            os_info["NAME"] = os.name
-    else:
-        os_info["NAME"] = os.name
-    return os_info
-agent_tools.append(tool_get_os_info)
-
-@tool
-def tool_ls(target: str) -> list[str] | str:
-    """list target directory content"""
-    print(f"[TOOL] call <tool_ls> {target}")
-    try:
-        dir_list = os.listdir(target)
-    except FileNotFoundError:
-        return f"{target} not found, please check."
-    except NotADirectoryError:
-        return f"{target} not a directory, please check."
-    return dir_list
-agent_tools.append(tool_ls)
-
-@tool
-def tool_cwd() -> str:
-    """get current directory path"""
-    print("[TOOL] call <tool_cwd>")
-    return os.getcwd()
-agent_tools.append(tool_cwd)
-
-@tool
-def tool_fileinfo(path: str) -> dict | str:
-    """get file info, include size and type"""
-    print(f"[TOOL] call <tool_fileinfo> {path}")
-    try:
-        if (os.name == "posix"):
-            file_type = os.popen(f"file {path}").read()
+class General:
+    Tools = []
+    
+    @tool
+    def apply(message: str) -> str:
+        """Send message to user to apply for some operations."""
+        print("[TOOL] call <General.apply>")
+        return input(f"{message} \nAnswer: ")
+    Tools.append(apply)
+    
+    @tool
+    def get_os_info() -> dict:
+        """Get information of system."""
+        print("[TOOL] call <General.get_os_info>")
+        os_info = {}
+        if os.name == "posix":
+            try:
+                f = open("/etc/os-release")
+                while (line := f.readline()):
+                     line_slice = line.split("=")
+                     match line_slice[0]:
+                         case "NAME":
+                             os_info["NAME"] = line_slice[1][:-1]
+                         case "ID":
+                             os_info["ID"] = line_slice[1][:-1]
+                f.close()
+            except FileNotFoundError:
+                os_info["NAME"] = os.name
         else:
-            file_type = "It's not posix system, can't get type directly."
-        file_size = os.path.getsize(path)
-    except FileNotFoundError:
-        return f"{path} not found, please check."
-    return {
-        "size": file_size,
-        "type": file_type
-    }
-agent_tools.append(tool_fileinfo)
+            os_info["NAME"] = os.name
+        return os_info
+    Tools.append(get_os_info)
+    
+    @tool
+    def ls(target: str) -> list[str] | str:
+        """List target directory content."""
+        print(f"[TOOL] call <General.ls> {target}")
+        try:
+            return os.listdir(target)
+        except FileNotFoundError:
+            return f"{target} not found, please check."
+        except NotADirectoryError:
+            return f"{target} not a directory, please check."
+    Tools.append(ls)
+    
+    @tool
+    def cwd() -> str:
+        """Get current directory path."""
+        print("[TOOL] call <General.cwd>")
+        return os.getcwd()
+    Tools.append(cwd)
+    
+    @tool
+    def fileinfo(path: str) -> dict | str:
+        """Get file info, include size and type."""
+        print(f"[TOOL] call <General.fileinfo> {path}")
+        try:
+            if (os.name == "posix"):
+                file_type = os.popen(f"file {path}").read()
+            else:
+                file_type = "It's not posix system, can't get type directly."
+            file_size = os.path.getsize(path)
+        except FileNotFoundError:
+            return f"{path} not found, please check."
+        return {
+            "size": file_size,
+            "type": file_type
+        }
+    Tools.append(fileinfo)
+    
+    @tool
+    def read_file(path: str, size: int = -1) -> str:
+        """Read file at most size characters (default -1 which means read all content) from path."""
+        print(f"[TOOL] call <General.read_file> {path}")
+        try:
+            with open(path) as f:
+                return f.read(size)
+        except FileNotFoundError:
+            return f"{path} not found, please check."
+        except IsADirectoryError:
+            return f"{path} is a directory, please check."
+    Tools.append(read_file)
+    
+    @tool
+    def get_ctime() -> str:
+        """Get current time."""
+        import datetime
+        print("[TOOL] call <General.get_ctime>")
+        now = datetime.datetime.now().ctime()
+        return now
+    Tools.append(get_ctime)
+    
+    @tool
+    def say(content: str):
+        """Say the content."""
+        print("[TOOL] call <General.say>")
+        print(content)
+    Tools.append(say)
 
-@tool
-def tool_read_file(path: str, size: int = -1) -> str:
-    """Read file at most size characters (default -1 which means read all content) from path"""
-    print(f"[TOOL] call <tool_read_file> {path}")
-    try:
-        with open(path) as f:
-            return f.read(size)
-    except FileNotFoundError:
-        return f"{path} not found, please check."
-    except IsADirectoryError:
-        return f"{path} is a directory, please check."
-agent_tools.append(tool_read_file)
+class Sandbox:
+    Tools = []
+    sandbox = Path(SOURCE_DIR + "sandbox/").resolve()
 
-@tool
-def tool_get_ctime() -> str:
-    """get current time"""
-    import datetime
-    print("[TOOL] call <tool_get_ctime>")
-    now = datetime.datetime.now().ctime()
-    return now
-agent_tools.append(tool_get_ctime)
+    @tool
+    def write_file(path: str, text: str) -> str:
+        """Write text to path which in sandbox."""
+        print(f"[Tool] call <Sandbox.write_file> {path}")
+        if Path(path).resolve().is_relative_to(Sandbox.sandbox):
+            try:
+                with open(path, "w") as f:
+                    return f"writed {f.write(text)} characters."
+            except FileNotFoundError:
+                return f"{path} not found, please check."
+        else:
+            return f"{path} escape sandbox, please check."
+    Tools.append(write_file)
 
-@tool
-def tool_say(content: str):
-    """say the content"""
-    print("[TOOL] call <tool_say>")
-    print(content)
-agent_tools.append(tool_say)
+    @tool
+    def mkdir(path: str) -> str:
+        """Create a directory in sandbox."""
+        print(f"[Tool] call <Sandbox.mkdir> {path}")
+        if Path(path).resolve().is_relative_to(Sandbox.sandbox):
+            try:
+                os.mkdir(path)
+                return f"{path} create successfully."
+            except FileNotFoundError:
+                return f"{path} not found, please check."
+        else:
+            return f"{path} escape sandbox, please check."
+    Tools.append(mkdir)
 
+    @tool
+    def rmdir(path: str) -> str:
+        """Remove a directory in sandbox."""
+        print(f"[TOOL] call <Sandbox.rmdir> {path}")
+        if Path(path).resolve().is_relative_to(Sandbox.sandbox):
+            try:
+                os.rmdir(path)
+                return f"{path} remove successfully."
+            except FileNotFoundError:
+                return f"{path} not found, please check."
+        else:
+            return f"{path} escape sandbox, please check."
+    Tools.append(rmdir)
+
+    @tool
+    def remove_file(path: str) -> str:
+        """Remove a file in sandbox."""
+        print(f"[TOOL] call <Sandbox.remove_file> {path}")
+        if Path(path).resolve().is_relative_to(Sandbox.sandbox):
+            try:
+                os.remove(path)
+                return f"{path} remove successfully."
+            except FileNotFoundError:
+                return f"{path} not found, please check."
+        else:
+            return f"{path} escape sandbox, please check."
+    Tools.append(remove_file)
+                

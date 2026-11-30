@@ -1,3 +1,4 @@
 /.env
 /__pycache__/
 /.dir-locals.el
+/sandbox/
