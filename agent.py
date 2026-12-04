@@ -34,7 +34,7 @@ g.add_edge("safe_tool", "agent")
 
 graph = g.compile()
 
-with open("AGENT.md", "r") as f:
+with open(f"{agent_tool.SOURCE_DIR}AGENT.md", "r") as f:
     system_message = f.read()
 try:
     while True:

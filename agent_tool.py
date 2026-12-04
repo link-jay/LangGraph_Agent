@@ -102,6 +102,7 @@ class General:
         """Say the content."""
         print("[TOOL] call <General.say>")
         print(content)
+        return "said"
     Tools.append(say)
 
 class Sandbox:
@@ -109,12 +110,33 @@ class Sandbox:
     sandbox = Path(SOURCE_DIR + "sandbox/").resolve()
 
     @tool
+    def whereis_sandbox() -> str:
+        """Get the path of sandbox."""
+        print(f"[Tool] call <Sandbox.whereis_sandbox>")
+        return str(Sandbox.sandbox) if Sandbox.sandbox.exists() else "sandbox do not exsits, try `create_sandbox` if it's necessary."
+    Tools.append(whereis_sandbox)
+
+    @tool
+    def create_sandbox() -> str:
+        """Create sandbox when it's not exsit."""
+        print(f"[Tool] call <Sandbox.creaet_sandbox>")
+        if Sandbox.sandbox.exists():
+            return "sandbox already exsits, do not repeat the action."
+        try:
+            os.mkdir(str(Sandbox.sandbox))
+            return f"sandbox create successfully."
+        except FileNotFoundError:
+            return f"some thing error, try to check it."
+    Tools.append(create_sandbox)
+
+    @tool
     def write_file(path: str, text: str) -> str:
         """Write text to path which in sandbox."""
         print(f"[Tool] call <Sandbox.write_file> {path}")
-        if Path(path).resolve().is_relative_to(Sandbox.sandbox):
+        abs_path = Path(Sandbox.sandbox / path).resolve()
+        if abs_path.is_relative_to(Sandbox.sandbox):
             try:
-                with open(path, "w") as f:
+                with open(abs_path, "w") as f:
                     return f"writed {f.write(text)} characters."
             except FileNotFoundError:
                 return f"{path} not found, please check."
@@ -126,9 +148,10 @@ class Sandbox:
     def mkdir(path: str) -> str:
         """Create a directory in sandbox."""
         print(f"[Tool] call <Sandbox.mkdir> {path}")
-        if Path(path).resolve().is_relative_to(Sandbox.sandbox):
+        abs_path = Path(Sandbox.sandbox / path).resolve()
+        if abs_path.is_relative_to(Sandbox.sandbox):
             try:
-                os.mkdir(path)
+                os.mkdir(abs_path)
                 return f"{path} create successfully."
             except FileNotFoundError:
                 return f"{path} not found, please check."
@@ -140,9 +163,10 @@ class Sandbox:
     def rmdir(path: str) -> str:
         """Remove a directory in sandbox."""
         print(f"[TOOL] call <Sandbox.rmdir> {path}")
-        if Path(path).resolve().is_relative_to(Sandbox.sandbox):
+        abs_path = Path(Sandbox.sandbox / path).resolve()
+        if abs_path.is_relative_to(Sandbox.sandbox):
             try:
-                os.rmdir(path)
+                os.rmdir(abs_path)
                 return f"{path} remove successfully."
             except FileNotFoundError:
                 return f"{path} not found, please check."
@@ -154,13 +178,13 @@ class Sandbox:
     def remove_file(path: str) -> str:
         """Remove a file in sandbox."""
         print(f"[TOOL] call <Sandbox.remove_file> {path}")
-        if Path(path).resolve().is_relative_to(Sandbox.sandbox):
+        abs_path = Path(Sandbox.sandbox / path).resolve()
+        if abs_path.is_relative_to(Sandbox.sandbox):
             try:
-                os.remove(path)
+                os.remove(abs_path)
                 return f"{path} remove successfully."
             except FileNotFoundError:
                 return f"{path} not found, please check."
         else:
             return f"{path} escape sandbox, please check."
     Tools.append(remove_file)
-                
