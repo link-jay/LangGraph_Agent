@@ -23,14 +23,24 @@ llm = ChatOpenAI(
 ).bind_tools(safe_tools)
 
 def agent(s: S): return {"messages": [llm.invoke(s["messages"])]}
-def route(s: S): return "safe_tool" if s["messages"][-1].tool_calls else END
+def route(s: S): return "Safe_tool" if s["messages"][-1].tool_calls else "Final"
     
+def final(s: S):
+    if s["messages"][-2].name == "say":
+        return {}
+    else:
+        print(f"[FINAL]\n{s['messages'][-1].content}")
+        return {}
+
 g = StateGraph(S)
-g.add_node("agent", agent)
-g.add_node("safe_tool", ToolNode(safe_tools))
-g.add_edge(START, "agent")
-g.add_conditional_edges("agent", route)
-g.add_edge("safe_tool", "agent")
+g.add_node("Agent", agent)
+g.add_node("Safe_tool", ToolNode(safe_tools))
+g.add_node("Final", final)
+
+g.add_edge(START, "Agent")
+g.add_conditional_edges("Agent", route)
+g.add_edge("Safe_tool", "Agent")
+g.add_edge("Final", END)
 
 graph = g.compile()
 
@@ -53,5 +63,5 @@ try:
                     )
                 ]
             })
-except KeyboardInterrupt:
+except KeyboardInterrupt, EOFError:
     print("\nGoodbye")
