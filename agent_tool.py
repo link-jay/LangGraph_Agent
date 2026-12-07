@@ -95,7 +95,7 @@ class General:
         if not path: return "ERROR: please input an available path."
         path = str(Path(path).expanduser())
         try:
-            with open(path, "r") as f:
+            with open(path, "r", encoding="utf-8") as f:
                 return f.read(size)
         except UnicodeDecodeError:
             return f"ERROR: {path} is not a text file, please check and use `read_binfile` if it's necessary."
@@ -128,7 +128,7 @@ class General:
         if not path: return "ERROR: please input an available path."
         path = str(Path(path).expanduser())
         try:
-            with open(path, "r") as f:
+            with open(path, "r", encoding="utf-8") as f:
                 lines = f.readlines()
                 lines_count = len(lines)
                 if lines_count < 1: return {"lines": [], "total": 0}
@@ -157,7 +157,7 @@ class General:
         if not path: return "ERROR: please input an available path."
         path = str(Path(path).expanduser())
         try:
-            with open(path, "r") as f:
+            with open(path, "r", encoding="utf-8") as f:
                 lines = f.readlines()
                 if num > 0:
                     return lines[:num]
@@ -180,7 +180,7 @@ class General:
         if not path: return "ERROR: please input an available path."
         path = str(Path(path).expanduser())
         try:
-            with open(path, "r") as f:
+            with open(path, "r", encoding="utf-8") as f:
                 lines = f.readlines()
                 if num > 0:
                     return lines[-num:]
@@ -230,7 +230,7 @@ class Sandbox:
         abs_path = Path(Sandbox.sandbox / path).resolve()
         if abs_path.is_relative_to(Sandbox.sandbox):
             try:
-                with open(abs_path, "w") as f:
+                with open(abs_path, "w", encoding="utf-8") as f:
                     return f"wrote {f.write(text)} characters."
             except Exception as e:
                 print(f"[ERROR] {type(e).__name__}: {getattr(e, 'strerror', str(e))}\n- <Sandbox.write_file> {path}", flush=True)

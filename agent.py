@@ -42,7 +42,7 @@ g.add_edge("Final", END)
 
 graph = g.compile()
 
-with open(f"{agent_tool.SOURCE_DIR}AGENT.md", "r") as f:
+with open(f"{agent_tool.SOURCE_DIR}AGENT.md", "r", encoding="utf-8") as f:
     system_message = f.read()
     tool_list = {
         "General_tool": [func.name for func in agent_tool.General.Tools],
