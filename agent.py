@@ -26,11 +26,9 @@ def agent(s: S): return {"messages": [llm.invoke(s["messages"])]}
 def route(s: S): return "Safe_tool" if s["messages"][-1].tool_calls else "Final"
     
 def final(s: S):
-    if s["messages"][-2].name == "say":
-        return {}
-    else:
+    if s["messages"][-2].name != "say":
         print(f"[FINAL]\n{s['messages'][-1].content}")
-        return {}
+    return {}
 
 g = StateGraph(S)
 g.add_node("Agent", agent)
@@ -46,6 +44,11 @@ graph = g.compile()
 
 with open(f"{agent_tool.SOURCE_DIR}AGENT.md", "r") as f:
     system_message = f.read()
+    tool_list = {
+        "General_tool": [func.name for func in agent_tool.General.Tools],
+        "Sandbox_tool": [func.name for func in agent_tool.Sandbox.Tools],
+    }
+    combined_system_message = f"{system_message}\n{tool_list}"
 try:
     while True:
         print("\n<<<NEW SESSION>>>\n")
@@ -55,7 +58,7 @@ try:
                 "messages": [
                     (
                         "system",
-                        system_message,
+                        combined_system_message,
                     ),
                     (
                         "user",
