@@ -3,7 +3,6 @@ import dotenv
 import readline
 from langgraph.graph import StateGraph, START, END, add_messages
 from langgraph.prebuilt import ToolNode
-from langchain_core.messages import BaseMessage
 from langchain_openai import ChatOpenAI
 from typing import TypedDict, Annotated
 
@@ -11,7 +10,6 @@ import agent_tool
 safe_tools = [*agent_tool.General.Tools, *agent_tool.Sandbox.Tools]
 
 class S(TypedDict):
-    # messages: list[BaseMessage]
     messages: Annotated[list, add_messages]
 
 dotenv.load_dotenv()
@@ -53,18 +51,11 @@ try:
     while True:
         print("\n<<<NEW SESSION>>>\n")
         user_message = input("send> ")
-        graph.invoke(
-            {
-                "messages": [
-                    (
-                        "system",
-                        combined_system_message,
-                    ),
-                    (
-                        "user",
-                        user_message,
-                    )
-                ]
-            })
+        graph.invoke({
+            "messages": [
+                ("system", combined_system_message),
+                ("user", user_message),
+            ]
+        })
 except KeyboardInterrupt, EOFError:
     print("\nGoodbye")

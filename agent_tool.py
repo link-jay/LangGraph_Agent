@@ -11,7 +11,7 @@ class General:
     
     @tool
     def say(content: str):
-        """Say the content."""
+        """Send a report or answer to the user."""
         print("[TOOL] call <General.say>", flush=True)
         print(content, flush=True)
         return "said"
@@ -19,14 +19,14 @@ class General:
 
     @tool
     def apply(message: str) -> str:
-        """Send message to user to apply for some operations."""
+        """Ask the user to confirm an operation. Returns the user's answer as text."""
         print("[TOOL] call <General.apply>")
         return input(f"{message} \nAnswer: ")
     Tools.append(apply)
     
     @tool
     def get_ctime() -> str:
-        """Get current time."""
+        """Get current local time."""
         import datetime
         print("[TOOL] call <General.get_ctime>", flush=True)
         now = datetime.datetime.now().ctime()
@@ -35,7 +35,7 @@ class General:
     
     @tool
     def get_os_info() -> dict:
-        """Get information of system."""
+        """Get system info: system, release, version, machine."""
         print("[TOOL] call <General.get_os_info>", flush=True)
         import platform
         return {
@@ -48,26 +48,26 @@ class General:
     
     @tool
     def cwd() -> str:
-        """Get current directory path."""
+        """Get the current working directory."""
         print("[TOOL] call <General.cwd>", flush=True)
         return os.getcwd()
     Tools.append(cwd)
     
     @tool
-    def ls(target: str) -> list[str] | str:
-        """List target directory content."""
-        print(f"[TOOL] call <General.ls> {target}", flush=True)
-        if not target: return "ERROR: please input an available target."
+    def ls(path: str) -> list[str] | str:
+        """List entry names of a directory."""
+        print(f"[TOOL] call <General.ls> {path}", flush=True)
+        if not path: return "ERROR: please input an available path."
         try:
-            return os.listdir(target)
+            return os.listdir(path)
         except Exception as e:
-            print(f"[ERROR] {type(e).__name__}: {getattr(e, 'strerror', str(e))}\n- <General.ls> {target}", flush=True)
+            print(f"[ERROR] {type(e).__name__}: {getattr(e, 'strerror', str(e))}\n- <General.ls> {path}", flush=True)
             return f"ERROR: {getattr(e, 'strerror', str(e))}, please check."
     Tools.append(ls)
     
     @tool
     def fileinfo(path: str) -> dict | str:
-        """Get file info, include size, type."""
+        """Get size (bytes) and type (file / directory / link) of a path."""
         print(f"[TOOL] call <General.fileinfo> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         path = str(Path(path).expanduser())
@@ -90,7 +90,7 @@ class General:
     
     @tool
     def read_file(path: str, size: int = -1) -> str:
-        """Read text file at most size characters (default -1 which means read all content) from path."""
+        """Read a UTF-8 text file, at most `size` characters (-1 = whole file)."""
         print(f"[TOOL] call <General.read_file> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         path = str(Path(path).expanduser())
@@ -106,7 +106,7 @@ class General:
     
     @tool
     def read_binfile(path: str, size: int = 16) -> bytes:
-        """Read file at most size bytes (default 16 which uses to check magic number) from path."""
+        """Read at most `size` raw bytes (default 16), mainly to check a magic number."""
         print(f"[TOOL] call <General.read_binfile> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         path = str(Path(path).expanduser())
@@ -119,52 +119,40 @@ class General:
     Tools.append(read_binfile)
     
     @tool
-    def cat_file(path: str, start: int = 1, end: int = 10) -> dict | str:
-        """
-        Return a list of the first part of text file。
-        Using `start` and `end` to control the range of line to return(include `end`, default return 1-10 line).
-        """
+    def cat_file(path: str, start: int = None, end: int = None) -> dict | str:
+        """Read lines `start`-`end` (1-based, inclusive; default 1-10)."""
         print(f"[TOOL] call <General.cat_file> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
+        start = 1 if not start else start; end = start + 9 if not end else end
+        if start > end or start < 1 or end < 1: return "ERROR: please input an available start and end."
+        from collections import deque
         path = str(Path(path).expanduser())
+        window_size = end - start + 1
+        window = deque(maxlen=window_size)
         try:
             with open(path, "r", encoding="utf-8") as f:
-                lines = f.readlines()
-                lines_count = len(lines)
-                if lines_count < 1: return {"lines": [], "total": 0}
-                if (1 <= start <= end <= lines_count):
-                    return {"lines": lines[start-1:end], "total": lines_count}
-                elif (start <= 1 <= end <= lines_count):
-                    return {"lines": lines[:end], "total": lines_count}
-                elif (1 <= start <= lines_count <= end):
-                    return {"lines": lines[start-1:], "total": lines_count}
-                elif (start <= 1 <= lines_count <= end):
-                    return {"lines": lines, "total": lines_count}
-                else:
-                    return f"ERROR: line {start} to line {end}, please input an available line number(1-{lines_count})."
+                for i in range(end):
+                    window.append(f.readline())
+            return list(window)
         except Exception as e:
             print(f"[ERROR] {type(e).__name__}: {getattr(e, 'strerror', str(e))}\n- <General.cat_file> {path}", flush=True)
             return f"ERROR: {getattr(e, 'strerror', str(e))}, please check."
     Tools.append(cat_file)
-
+    
     @tool
     def head_file(path: str, num: int = 10) -> list[str] | str:
-        """
-        Return a list of the first part of text file.
-        Using `num` to control how many lines to return(default 10, negative means all)
-        """
+        """Read the first `num` lines (default 10, negative = whole file)."""
         print(f"[TOOL] call <General.head_file> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         path = str(Path(path).expanduser())
         try:
             with open(path, "r", encoding="utf-8") as f:
-                lines = f.readlines()
                 if num > 0:
-                    return lines[:num]
+                    return [f.readline() for i in range(num)]
                 elif num == 0:
                     return []
                 else:
-                    return lines
+                    return f.readlines()
         except Exception as e:
             print(f"[ERROR] {type(e).__name__}: {getattr(e, 'strerror', str(e))}\n- <General.head_file> {path}", flush=True)
             return f"ERROR: {getattr(e, 'strerror', str(e))}, please check."
@@ -172,10 +160,7 @@ class General:
 
     @tool
     def tail_file(path: str, num: int = 10) -> list[str] | str:
-        """
-        Return a list of the last part of text file.
-        Using `num` to control how many lines to return(default 10, negative means all)
-        """
+        """Read the last `num` lines (default 10, negative = whole file)."""
         print(f"[TOOL] call <General.tail_file> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         path = str(Path(path).expanduser())
@@ -203,14 +188,14 @@ class Sandbox:
 
     @tool
     def whereis_sandbox() -> str:
-        """Get the path of sandbox."""
+        """Get the absolute path of the sandbox."""
         print(f"[TOOL] call <Sandbox.whereis_sandbox>", flush=True)
         return str(Sandbox.sandbox) if Sandbox.sandbox.exists() else "ERROR: sandbox do not exists, try `create_sandbox` if it's necessary."
     Tools.append(whereis_sandbox)
 
     @tool
     def create_sandbox() -> str:
-        """Create sandbox when it's not exist."""
+        """Create the sandbox directory if it does not exist."""
         print(f"[TOOL] call <Sandbox.creaet_sandbox>", flush=True)
         if Sandbox.sandbox.exists():
             return "WARN: sandbox already exists, do not repeat the action."
@@ -224,7 +209,7 @@ class Sandbox:
 
     @tool
     def write_file(path: str, text: str) -> str:
-        """Write(overwrite) text to path which in sandbox."""
+        """Create or overwrite a text file in the sandbox. Parent directories must already exist."""
         print(f"[TOOL] call <Sandbox.write_file> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         abs_path = Path(Sandbox.sandbox / path).resolve()
@@ -240,8 +225,38 @@ class Sandbox:
     Tools.append(write_file)
 
     @tool
+    def modify_file(path: str, content: dict[int, str]) -> str:
+        """
+        Modify an existing UTF-8 text file in the sandbox by whole-line replacement.
+        Accept a dict - content: {line_number(1-based): new_line}.
+        """
+        print(f"[TOOL] call <Sandbox.modify_file> {path}", flush=True)
+        if not path: return "ERROR: please input an available path."
+        if not content: return "ERROR: please input an available content."
+        abs_path = Path(Sandbox.sandbox / path).resolve()
+        if abs_path.is_relative_to(Sandbox.sandbox):
+            try:
+                with open(abs_path, "r", encoding="utf-8") as f:
+                    lines = f.readlines()
+                for n in content:
+                    line_count = len(lines)
+                    if (num := int(n)) < 1 or num > line_count:
+                        return f"ERROR: please input an available line number(total {line_count} lines)."
+                    lines[int(num)-1] = content[num]
+                with open(abs_path, "w", encoding="utf-8") as f:
+                    for line in lines:
+                        f.write(line)
+                    return f"{path} modified"
+            except Exception as e:
+                print(f"[ERROR] {type(e).__name__}: {getattr(e, 'strerror', str(e))}\n- <Sandbox.modify_file> {path}", flush=True)
+                return f"ERROR: {getattr(e, 'strerror', str(e))}, please check."
+        else:
+            return f"ERROR: {path} escape sandbox, please check."
+    Tools.append(modify_file)
+
+    @tool
     def mkdir(path: str) -> str:
-        """Create a directory in sandbox."""
+        """Create a directory in the sandbox, including missing parents."""
         print(f"[TOOL] call <Sandbox.mkdir> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         abs_path = Path(Sandbox.sandbox / path).resolve()
@@ -258,7 +273,7 @@ class Sandbox:
 
     @tool
     def rmdir(path: str) -> str:
-        """Remove a empty directory in sandbox."""
+        """Remove an empty directory in the sandbox."""
         print(f"[TOOL] call <Sandbox.rmdir> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         abs_path = Path(Sandbox.sandbox / path).resolve()
@@ -275,7 +290,7 @@ class Sandbox:
 
     @tool
     def rmtree(path: str) -> str:
-        """Remove a directory in sandbox."""
+        """Remove a directory in the sandbox with everything inside it. Irreversible."""
         print(f"[TOOL] call <Sandbox.rmtree> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         abs_path = Path(Sandbox.sandbox / path).resolve()
@@ -292,7 +307,7 @@ class Sandbox:
 
     @tool
     def remove_file(path: str) -> str:
-        """Remove a file in sandbox."""
+        """Remove a single file in the sandbox."""
         print(f"[TOOL] call <Sandbox.remove_file> {path}", flush=True)
         if not path: return "ERROR: please input an available path."
         abs_path = Path(Sandbox.sandbox / path).resolve()
@@ -309,16 +324,12 @@ class Sandbox:
 
     @tool
     def copy_file(src: str, dst: str) -> str:
-        """ copy file from src to dst(overwrite)."""
+        """Copy a file inside the sandbox; overwrites the destination if it exists."""
         print(f"[TOOL] call <Sandbox.copy_file> {src} {dst}", flush=True)
         if (not src) or (not dst): return "ERROR: please input an available src and dst."
         abs_src = Path(Sandbox.sandbox / src).resolve()
         abs_dst = Path(Sandbox.sandbox / dst).resolve()
-        if (abs_src.is_relative_to(Sandbox.sandbox) and
-            abs_src != Path(Sandbox.sandbox).resolve() and
-            abs_dst.is_relative_to(Sandbox.sandbox) and
-            abs_dst != Path(Sandbox.sandbox).resolve()
-            ):
+        if (abs_dst.is_relative_to(Sandbox.sandbox) and abs_dst != Path(Sandbox.sandbox).resolve()):
             try:
                 shutil.copy(abs_src, abs_dst)
                 return f"copy {src} to {dst} successfully."
@@ -326,21 +337,17 @@ class Sandbox:
                 print(f"[ERROR] {type(e).__name__}: {getattr(e, 'strerror', str(e))}\n- <Sandbox.copy_file> {src} {dst}", flush=True)
                 return f"ERROR: {getattr(e, 'strerror', str(e))}, please check."
         else:
-            return f"ERROR: {src} or {dst} escape sandbox, please check."
+            return f"ERROR: {dst} escape sandbox, please check."
     Tools.append(copy_file)
 
     @tool
     def copy_tree(src: str, dst: str) -> str:
-        """ copy directory from src to dst."""
+        """Copy a directory inside the sandbox; the destination must not exist yet."""
         print(f"[TOOL] call <Sandbox.copy_tree> {src} {dst}", flush=True)
         if (not src) or (not dst): return "ERROR: please input an available src and dst."
         abs_src = Path(Sandbox.sandbox / src).resolve()
         abs_dst = Path(Sandbox.sandbox / dst).resolve()
-        if (abs_src.is_relative_to(Sandbox.sandbox) and
-            abs_src != Path(Sandbox.sandbox).resolve() and
-            abs_dst.is_relative_to(Sandbox.sandbox) and
-            abs_dst != Path(Sandbox.sandbox).resolve()
-            ):
+        if (abs_dst.is_relative_to(Sandbox.sandbox) and abs_dst != Path(Sandbox.sandbox).resolve()):
             try:
                 shutil.copytree(abs_src, abs_dst)
                 return f"copy {src} to {dst} successfully."
@@ -348,5 +355,5 @@ class Sandbox:
                 print(f"[ERROR] {type(e).__name__}: {getattr(e, 'strerror', str(e))}\n- <Sandbox.copy_tree> {src} {dst}", flush=True)
                 return f"ERROR: {getattr(e, 'strerror', str(e))}, please check."
         else:
-            return f"ERROR: {src} or {dst} escape sandbox, please check."
+            return f"ERROR: {dst} escape sandbox, please check."
     Tools.append(copy_tree)
