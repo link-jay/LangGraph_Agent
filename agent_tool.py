@@ -4,7 +4,7 @@ import readline
 from pathlib import Path
 from langchain_core.tools import tool
 
-SOURCE_DIR = str(Path(__file__).resolve().parent) + "/"
+SOURCE_DIR = str(Path(__file__).resolve().parent)
 
 class General:
     Tools = []
@@ -88,6 +88,26 @@ class General:
         }
     Tools.append(fileinfo)
     
+    @tool
+    def count_line(path: str) -> str:
+        """Returns the number of lines in the file."""
+        print(f"[TOOL] call <General.count_line> {path}", flush=True)
+        count = 0
+        last = b""
+        path = str(Path(path).expanduser())
+        try:
+            with open(path, "rb") as f:
+                while (buf := f.read(1 << 20)):
+                    count += buf.count(b"\n")
+                    last = buf[-1:]
+            if last and last != b"\n":
+                count += 1
+            return f"{path}: total {count} lines."
+        except Exception as e:
+            print(f"[ERROR] {type(e).__name__}: {getattr(e, 'strerror', str(e))}\n- <General.count_line> {path}", flush=True)
+            return f"ERROR: {getattr(e, 'strerror', str(e))}, please check."
+    Tools.append(count_line)
+
     @tool
     def read_file(path: str, size: int = -1) -> str:
         """Read a UTF-8 text file, at most `size` characters (-1 = whole file)."""
@@ -184,7 +204,7 @@ class General:
 
 class Sandbox:
     Tools = []
-    sandbox = Path(SOURCE_DIR + "sandbox/").resolve()
+    sandbox = Path(SOURCE_DIR + "/sandbox").resolve()
 
     @tool
     def whereis_sandbox() -> str:
