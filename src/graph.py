@@ -16,6 +16,14 @@ llm = ChatOpenAI(
     temperature=0.7
 ).bind_tools(safe_tools)
 
+with open(f"{agent_tool.ROOT_PATH}/AGENT.md", "r", encoding="utf-8") as f:
+    system_message = f.read()
+    tool_list = {
+        "General_tool": [func.name for func in agent_tool.General.Tools],
+        "Sandbox_tool": [func.name for func in agent_tool.Sandbox.Tools],
+    }
+    combined_system_message = f"{system_message}\n{tool_list}"
+
 class S(TypedDict):
     messages: Annotated[list, add_messages]
 
@@ -36,12 +44,3 @@ g.add_edge(START, "Agent")
 g.add_conditional_edges("Agent", route)
 g.add_edge("Safe_tool", "Agent")
 g.add_edge("Final", END)
-
-with open(f"{agent_tool.SOURCE_DIR}/AGENT.md", "r", encoding="utf-8") as f:
-    system_message = f.read()
-    tool_list = {
-        "General_tool": [func.name for func in agent_tool.General.Tools],
-        "Sandbox_tool": [func.name for func in agent_tool.Sandbox.Tools],
-    
-}
-    combined_system_message = f"{system_message}\n{tool_list}"

@@ -4,7 +4,7 @@ import readline
 from pathlib import Path
 from langchain_core.tools import tool
 
-SOURCE_DIR = str(Path(__file__).resolve().parent)
+ROOT_PATH = str(Path(__file__).resolve().parent.parent)
 
 class General:
     Tools = []
@@ -20,7 +20,7 @@ class General:
     @tool
     def apply(message: str) -> str:
         """Ask the user to confirm an operation. Returns the user's answer as text."""
-        print("[TOOL] call <General.apply>")
+        print("[TOOL] call <General.apply>", flush=True)
         return input(f"{message} \nAnswer: ")
     Tools.append(apply)
     
@@ -204,7 +204,7 @@ class General:
 
 class Sandbox:
     Tools = []
-    sandbox = Path(SOURCE_DIR + "/sandbox").resolve()
+    sandbox = Path(ROOT_PATH + "/sandbox/").resolve()
 
     @tool
     def whereis_sandbox() -> str:
@@ -216,7 +216,7 @@ class Sandbox:
     @tool
     def create_sandbox() -> str:
         """Create the sandbox directory if it does not exist."""
-        print(f"[TOOL] call <Sandbox.creaet_sandbox>", flush=True)
+        print(f"[TOOL] call <Sandbox.create_sandbox>", flush=True)
         if Sandbox.sandbox.exists():
             return "WARN: sandbox already exists, do not repeat the action."
         try:
