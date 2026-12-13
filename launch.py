@@ -1,7 +1,5 @@
 from pathlib import Path
-import subprocess
-import platform
-import argparse
+import subprocess, platform, argparse
 
 ROOT_PATH = Path(__file__).resolve().parent
 

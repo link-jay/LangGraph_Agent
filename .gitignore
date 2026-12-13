@@ -3,4 +3,4 @@ __pycache__/
 /.dir-locals.el
 /sandbox/
 /example.json
-/session.db
+/.session.db
