@@ -6,6 +6,7 @@
 - dotenv
 - langgraph
 - langchain-openai
+- langgraph-checkpoint-sqlite(给持久化使用)
 - [Windows可以使用pyreadline3替代readline，或者直接把它注释掉]
 
 ``` bash
