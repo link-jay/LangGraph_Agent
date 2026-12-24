@@ -28,8 +28,19 @@ class S(TypedDict):
     messages: Annotated[list, add_messages]
 
 def agent(s: S): return {"messages": [llm.invoke(s["messages"])]}
-def route(s: S): return "Safe_tool" if s["messages"][-1].tool_calls else "Final"
-    
+def route(s: S):
+    if s["messages"][-1].tool_calls and not s["messages"][-1].content:
+        return "Safe_tool"
+    elif not s["messages"][-1].tool_calls and s["messages"][-1].content:
+        return "Final"
+    elif s["messages"][-1].tool_calls and s["messages"][-1].content:
+        return "Mixed_warn"
+    else:
+        assert False, "LLM return nothing, it should not be accessable."
+def mixed_warn(s: S):
+    print("[WARN] mixed message and tool calling.")
+    return {"message": "[WARN] DO NOT mix message and tool calling! This operation was not finished."}
+
 def final(s: S):
     if s["messages"][-2].name != "say":
         print(f"[FINAL]\n{s['messages'][-1].content}")
@@ -39,8 +50,10 @@ g = StateGraph(S)
 g.add_node("Agent", agent)
 g.add_node("Safe_tool", ToolNode(safe_tools))
 g.add_node("Final", final)
+g.add_node("Mixed_warn", mixed_warn)
 
 g.add_edge(START, "Agent")
 g.add_conditional_edges("Agent", route)
 g.add_edge("Safe_tool", "Agent")
+g.add_edge("Mixed_warn", "Agent")
 g.add_edge("Final", END)
