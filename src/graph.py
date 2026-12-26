@@ -36,7 +36,11 @@ def route(s: S):
     elif not s["messages"][-1].tool_calls and s["messages"][-1].content:
         return "Final"
     elif (not s["messages"][-1].tool_calls) and (not s["messages"][-1].content):
-        assert False, "LLM return nothing, it should not be happened."
+        return "Nil"
+
+def nil(s: S):                  # It's hard to test. Actually, IT SHOULD NOT HAPPEN.
+    print(f"[ERROR] return nothing", flush=True)
+    return {"messages": ["[ERROR] You return nothing, it should not happen. Return a report without tool_calls to end."]}
 
 def final(s: S):
     print(f"[FINAL]\n{s['messages'][-1].content}", flush=True)
@@ -45,9 +49,11 @@ def final(s: S):
 g = StateGraph(S)
 g.add_node("Agent", agent)
 g.add_node("Safe_tool", ToolNode(safe_tools))
+g.add_node("Nil", nil)
 g.add_node("Final", final)
 
 g.add_edge(START, "Agent")
 g.add_conditional_edges("Agent", route)
 g.add_edge("Safe_tool", "Agent")
+g.add_edge("Nil", "Agent")
 g.add_edge("Final", END)
