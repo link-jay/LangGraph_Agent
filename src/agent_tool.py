@@ -10,14 +10,6 @@ class General:
     Tools = []
     
     @tool
-    def say(content: str):
-        """Send a report or answer to the user."""
-        print("[TOOL] call <General.say>", flush=True)
-        print(content, flush=True)
-        return "said"
-    Tools.append(say)
-
-    @tool
     def apply(message: str) -> str:
         """Ask the user to confirm an operation. Returns the user's answer as text."""
         print("[TOOL] call <General.apply>", flush=True)
