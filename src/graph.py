@@ -39,7 +39,7 @@ def route(s: S):
         assert False, "LLM return nothing, it should not be accessable."
 def mixed_warn(s: S):
     print("[WARN] mixed message and tool calling.")
-    return {"message": "[WARN] DO NOT mix message and tool calling! This operation was not finished."}
+    return {"messages": ["[WARN] DO NOT mix message and tool calling! This operation was not finished."]}
 
 def final(s: S):
     if s["messages"][-2].name != "say":
