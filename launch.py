@@ -14,10 +14,12 @@ args = parse.parse_args()
 
 Interpreter = f"{ROOT_PATH}/venv/{'Scripts' if platform.system() == 'Windows' else 'bin'}/python"
 
-if args.interaction:
-    subprocess.run([Interpreter, f"{ROOT_PATH}/src/agint.py"])
-elif args.question:
-    subprocess.run([Interpreter, f"{ROOT_PATH}/src/agent.py", args.question])
-else:
-    session = args.session if args.session else "main"
-    subprocess.run([Interpreter, f"{ROOT_PATH}/src/agese.py", session])
+try:
+    if args.interaction:
+        subprocess.run([Interpreter, f"{ROOT_PATH}/src/agint.py"])
+    elif args.question:
+        subprocess.run([Interpreter, f"{ROOT_PATH}/src/agent.py", args.question])
+    else:
+        session = args.session if args.session else "main"
+        subprocess.run([Interpreter, f"{ROOT_PATH}/src/agese.py", session])
+except KeyboardInterrupt: ...
